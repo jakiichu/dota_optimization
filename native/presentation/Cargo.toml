@@ -1,0 +1,11 @@
+[package]
+name = "presentation"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+application = { path = "../application" }
+domain = { path = "../domain" }
+gpui = "0.2.2"
+gpui-query = { version = "0.3.1", features = ["hook"] }
+

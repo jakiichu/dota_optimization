@@ -1,0 +1,21 @@
+name: Native Windows
+on:
+  push:
+    paths: ['native/**', '.github/workflows/native-windows.yml']
+  pull_request:
+    paths: ['native/**', '.github/workflows/native-windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --workspace --locked
+      - run: cargo test --workspace --locked

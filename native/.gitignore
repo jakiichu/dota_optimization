@@ -1,0 +1,15 @@
+# Общий каталог сборки Cargo workspace. Cargo.lock хранится в Git.
+/target/
+**/*.rs.bk
+*.profraw
+*.profdata
+/coverage/
+/flamegraph.svg
+/perf.data
+/perf.data.old
+
+# Локальные файлы при отладке и экспорте
+/autoexec.cfg
+/autoexec.cfg.*.bak
+/captures/
+/sessions/

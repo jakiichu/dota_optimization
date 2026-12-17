@@ -1,0 +1,21 @@
+[workspace]
+members = ["domain", "application", "infrastructure", "presentation"]
+default-members = [".", "domain", "application", "infrastructure", "presentation"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[package]
+name = "kadroskop"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+application = { path = "application" }
+infrastructure = { path = "infrastructure" }
+presentation = { path = "presentation" }
+
+[profile.dev]
+debug = 0

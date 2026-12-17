@@ -1,0 +1,29 @@
+name: Native Linux
+on:
+  push:
+    paths: ['native/**', '.github/workflows/native-linux.yml']
+  pull_request:
+    paths: ['native/**', '.github/workflows/native-linux.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --all --check
+      - name: Install GPUI build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang pkg-config libfontconfig1-dev libwayland-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev
+      - run: cargo lint
+      - run: cargo build --workspace --locked
+      - run: cargo test --workspace --locked

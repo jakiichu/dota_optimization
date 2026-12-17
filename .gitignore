@@ -29,3 +29,22 @@ tools/presentmon/*.exe
 # Local quality-check output
 .eslintcache
 /coverage/
+
+# Локальные настройки и секреты. Шаблоны остаются в Git.
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+/.claude/settings.local.json
+/.vscode/*.local.json
+/.vs/
+*.code-workspace.local
+
+# Временные файлы редакторов и ОС
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

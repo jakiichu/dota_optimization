@@ -1,0 +1,4 @@
+[alias]
+dev = ["watch", "-x", "run --locked"]
+lint = ["clippy", "--workspace", "--locked", "--all-targets", "--", "-D", "warnings"]
+test-core = ["test", "--locked", "-p", "domain", "-p", "application"]
