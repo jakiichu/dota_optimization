@@ -21,15 +21,7 @@ jobs:
       - name: Verify Common Controls v6 in the Windows executable
         shell: pwsh
         run: |
-          $mt = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\mt.exe" |
-            Sort-Object FullName -Descending | Select-Object -First 1
-          if (!$mt) { throw "Windows SDK manifest tool missing" }
-          & $mt.FullName -nologo "-inputresource:target/debug/kadroskop.exe;#1" "-out:target/kadroskop.manifest"
-          if ($LASTEXITCODE) { throw "Failed to extract Kadroskop manifest" }
-          [xml]$manifest = Get-Content target/kadroskop.manifest -Raw
-          if (!$manifest.SelectSingleNode("//*[local-name()='assemblyIdentity' and @name='Microsoft.Windows.Common-Controls' and @version='6.0.0.0']")) {
-            throw "Kadroskop requires Common Controls v6 for TaskDialogIndirect"
-          }
+          ../scripts/check-windows-manifest.ps1 target/debug/kadroskop.exe
       - run: cargo test --workspace --locked
 
       - name: Build portable Windows release
@@ -40,6 +32,9 @@ jobs:
           if (!$fxc) { throw "Windows SDK shader compiler (fxc.exe) missing" }
           $env:GPUI_FXC_PATH = $fxc.FullName
           cargo build --release --locked --bin kadroskop
+      - name: Verify release manifest
+        if: github.event_name == 'workflow_dispatch'
+        run: ../scripts/check-windows-manifest.ps1 target/release/kadroskop.exe
       - name: Get verified PresentMon
         if: github.event_name == 'workflow_dispatch'
         run: node ../scripts/fetch-presentmon.mjs

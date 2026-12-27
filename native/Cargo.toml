@@ -20,6 +20,7 @@ presentation = { path = "presentation" }
 
 [build-dependencies]
 embed-manifest = "1.5.1"
+embed-resource = "3.0.12"
 
 [profile.dev]
 debug = 0
