@@ -18,5 +18,8 @@ application = { path = "application" }
 infrastructure = { path = "infrastructure" }
 presentation = { path = "presentation" }
 
+[build-dependencies]
+embed-manifest = "1.5.1"
+
 [profile.dev]
 debug = 0
