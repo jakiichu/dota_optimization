@@ -27,3 +27,56 @@ jobs:
       - run: cargo lint
       - run: cargo build --workspace --locked
       - run: cargo test --workspace --locked
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and smoke test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang pkg-config libfontconfig1-dev libwayland-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            xvfb xauth mesa-vulkan-drivers libvulkan1 x11-utils
+      - run: cargo build --release --locked --bin kadroskop
+      - name: Check libraries and open a window under X11
+        run: |
+          ldd target/release/kadroskop | tee libraries.txt
+          if grep -q 'not found' libraries.txt; then exit 1; fi
+          xvfb-run -a dbus-run-session -- bash -eu <<'TEST'
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          target/release/kadroskop &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            kill -0 "$pid"
+            windows=$(xwininfo -root -tree)
+            if grep -Ei '([0-9]{3,})x([0-9]{3,})[+-]' <<< "$windows"; then exit 0; fi
+            sleep 1
+          done
+          echo "$windows"
+          exit 1
+          TEST
+      - name: Package Linux x86_64
+        run: |
+          mkdir Kadroskop
+          install -m755 target/release/kadroskop Kadroskop/
+          cp presentation/icons/LICENSE-LUCIDE Kadroskop/
+          cat > Kadroskop/README.txt <<'EOF'
+          Кадроскоп для Linux x86_64. Сборка на Ubuntu 24.04.
+          Запуск из распакованной папки командой ./kadroskop
+          Нужны графическая сессия X11 или Wayland и драйвер Vulkan.
+          Для замеров Dota 2 установите Steam и MangoHud.
+          В Ubuntu 24.04: sudo apt install mangohud libvulkan1 libxkbcommon-x11-0 libfontconfig1 libwayland-client0
+          EOF
+          tar -czf Kadroskop-linux-x64.tar.gz Kadroskop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kadroskop-linux-x64
+          path: native/Kadroskop-linux-x64.tar.gz
+          if-no-files-found: error
