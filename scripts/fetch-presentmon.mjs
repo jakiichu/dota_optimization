@@ -85,7 +85,7 @@ export async function ensurePresentMon({ quiet = false } = {}) {
     return null;
   }
 
-  say('PresentMon на месте: размер, контрольная сумма и подпись сошлись.');
+  say('PresentMon на месте. Размер и контрольная сумма совпадают.');
   return TARGET;
 }
 

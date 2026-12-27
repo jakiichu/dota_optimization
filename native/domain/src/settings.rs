@@ -1,5 +1,21 @@
 mod catalog;
+mod optimization;
+pub use optimization::{Optimization, TEAM_COLORS};
 mod guide;
+pub const MINIMAL_EFFECTS: &[(&str, &str)] = &[
+    ("dota_disable_particle_lights", "1"),
+    ("violence_ablood", "0"),
+    ("violence_agibs", "0"),
+    ("violence_hblood", "0"),
+    ("violence_hgibs", "0"),
+];
+
+pub fn effect_override(key: &str) -> Option<&'static str> {
+    MINIMAL_EFFECTS
+        .iter()
+        .find(|(k, _)| *k == key)
+        .map(|(_, v)| *v)
+}
 pub use catalog::{GROUPS, SETTINGS};
 use std::collections::BTreeMap;
 pub type Draft = BTreeMap<&'static str, Option<String>>;
@@ -10,22 +26,51 @@ pub enum Kind {
     Number,
     Color,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Availability {
+    Standard,
+    Developer,
+    Missing,
+    Command,
+}
+
 pub struct Setting {
+    pub availability: Availability,
     pub group: usize,
     pub key: &'static str,
     pub label: &'static str,
     pub kind: Kind,
 }
 impl Setting {
-    const fn new(group: usize, key: &'static str, label: &'static str, kind: Kind) -> Self {
+    const fn new(
+        group: usize,
+        key: &'static str,
+        label: &'static str,
+        kind: Kind,
+        availability: Availability,
+    ) -> Self {
         Self {
             group,
             key,
             label,
             kind,
+            availability,
         }
     }
+    pub fn toggle_value(&self, enabled: bool) -> &'static str {
+        let inverted = self.key == "dota_disable_particle_lights";
+        if enabled != inverted { "1" } else { "0" }
+    }
+
+    pub fn editable(&self) -> bool {
+        self.availability == Availability::Standard
+            || self.key == "map_enable_portrait_worlds"
+            || TEAM_COLORS.iter().any(|(key, _)| *key == self.key)
+    }
     pub fn parse_input(&self, raw: &str) -> Option<String> {
+        if !self.editable() {
+            return None;
+        }
         self.parse(raw).filter(|v| self.accepts(v))
     }
 
@@ -40,7 +85,9 @@ impl Setting {
                     .ok()?;
                 (rgb.len() == 3).then(|| format!("{} {} {}", rgb[0], rgb[1], rgb[2]))
             }
-            Kind::Number if self.key == "fps_max" => Some(raw.parse::<u16>().ok()?.to_string()),
+            Kind::Number if matches!(self.key, "fps_max" | "fps_max_ui" | "cl_ragdoll_limit") => {
+                Some(raw.parse::<u16>().ok()?.to_string())
+            }
             Kind::Number if raw.parse::<f64>().is_ok_and(f64::is_finite) => Some(raw.into()),
             _ => None,
         }
@@ -64,6 +111,37 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn audit_limits_edits_to_standard_variables_and_menu_scenes() {
+        use super::Availability::*;
+        for (status, count) in [(Standard, 15), (Developer, 52), (Missing, 11), (Command, 1)] {
+            assert_eq!(
+                SETTINGS.iter().filter(|s| s.availability == status).count(),
+                count
+            );
+        }
+        for setting in SETTINGS {
+            assert_eq!(
+                setting.parse_input("1").is_some(),
+                setting.availability == Standard
+                    || matches!(
+                        setting.key,
+                        "map_enable_portrait_worlds" | "dota_unit_use_player_color"
+                    ),
+                "{}",
+                setting.key
+            );
+        }
+    }
+
+    #[test]
+    fn particle_light_switch_matches_its_positive_label() {
+        let get = |key: &str| SETTINGS.iter().find(|s| s.key == key).unwrap();
+        assert_eq!(get("dota_disable_particle_lights").toggle_value(true), "0");
+        assert_eq!(get("dota_disable_particle_lights").toggle_value(false), "1");
+        assert_eq!(get("con_enable").toggle_value(true), "1");
     }
 
     #[test]

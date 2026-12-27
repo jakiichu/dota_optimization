@@ -15,7 +15,7 @@ pub fn detect() -> Option<Machine> {
             .find_map(|line| line.strip_prefix("PRETTY_NAME="))
             .map(|value| value.trim_matches('"').to_owned())
     });
-    let mut details = cpu.into_iter().collect::<Vec<_>>();
+    let mut details = vec![("Процессор", cpu.unwrap_or_else(|| "Нет данных".into()))];
     if let Ok(output) = Command::new("lspci").env("LC_ALL", "C").output() {
         for line in String::from_utf8_lossy(&output.stdout).lines() {
             if let Some((kind, model)) = line.split_once(": ")
@@ -27,11 +27,14 @@ pub fn detect() -> Option<Machine> {
                 .iter()
                 .any(|key| kind.ends_with(key))
             {
-                details.push(model.to_owned());
+                details.push(("Видеокарта", model.to_owned()));
             }
         }
     }
-    details.extend(os);
+    if details.len() == 1 {
+        details.push(("Видеокарта", "Нет данных".into()));
+    }
+    details.push(("Система", os.unwrap_or_else(|| "Linux".into())));
     Some(Machine {
         name: name.trim().to_owned(),
         details,
@@ -41,9 +44,9 @@ pub fn detect() -> Option<Machine> {
 #[cfg(windows)]
 pub fn detect() -> Option<Machine> {
     let name = std::env::var("COMPUTERNAME").ok()?;
-    let mut details = vec![String::from("Windows")];
+    let mut details = vec![("Система", String::from("Windows"))];
     if let Ok(cpu) = std::env::var("PROCESSOR_IDENTIFIER") {
-        details.push(cpu);
+        details.push(("Процессор", cpu));
     }
     Some(Machine { name, details })
 }

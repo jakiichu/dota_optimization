@@ -13,6 +13,7 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+async-channel = "2"
 application = { path = "application" }
 infrastructure = { path = "infrastructure" }
 presentation = { path = "presentation" }
